@@ -9,6 +9,14 @@ Riot's API.
 
 ## Introduction: what is this package?
 
+This package is intended to help people who want to view TFT data who may not 
+be the most famliar with how Riot's process works. I will be a step by step guide
+on how to access the data.
+
+---
+
+## Background on why I made it
+
 I use R a lot for work and wanted to improve my R skills, so since I love TFT, I
 figured I'd mess around with TFT data and do some analysis on my own games.
 
@@ -17,16 +25,16 @@ API. Not having worked with APIs much, I had trouble parsing the data it was all
 lists within lists within lists. I also had to follow rules I wasn't accustomed to,
 like rate limiting.
 
-
-
 After learning how to eventually access the data I decided I should make a package 
 that helps beginners access the data in an easy to read 1 row per player per game 
 format instead of in lists within lists. The goal is that you type your summoner name,
 or any for that matter (I have it preset to Wasianiverson if you don't input one),
 and get back a clean tibble of data where the function takes care of the 
 routing, rate limiting, paging, unnesting, and mapping.
-The data from riot comes with a lot of added information like Ahri will come as 
-`DA_18_Ahri` so I change it to `"Ahri"`  so you don't have to worry about that.
+The data from Riot does not come the cleanest. It will come with a lot of extra
+prefixes and suffixes and even some traits names completely differently from what
+they are in the game. For example, Ahri will come as `DA_18_Ahri` 
+so I change it to `"Ahri"` so you don't have to worry about that.
 
 ---
 
@@ -115,7 +123,7 @@ Pull_Match_IDs(api_key      = NULL,
 
 | Argument | Default | What it does |
 |---|---|---|
-| `api_key` | env variable | Falls back to `RIOT_API_KEY`. Errors if that's empty too. |
+| `api_key` | env variable | Falls back to `RIOT_API_KEY`. Errors if that's empty. |
 | `puuid` | *(see rough edges)* | The PUUID from `Username_Info()`. |
 | `region_route` | `americas` | The regional base URL — pass `user_data$region_url`. |
 | `n_matches` | `10` | How many matches you want. Ask for more than 100 and it pages for you. |
@@ -131,16 +139,18 @@ doing that.
 
 ## Supporting pieces
 
-- **Region mapping** (`Data/Region Mapping.R`) — you type `"NA"`, `"euw"`, `"korea"`,
+- **Region mapping** (`Data/Region Mapping.R`) — Allows the user to  type the regions 
+  in different formats and not cause errors, for example: `"NA"`, `"euw"`, `"korea"`,
   whatever feels natural, and it resolves to the right routing value. Riot uses four
-  routes (`americas`, `europe`, `asia`, `sea`) and nobody remembers which one Oceania
-  lives on. (It's `sea`.)
+  routes (`americas`, `europe`, `asia`, `sea`).
+  
 - **Trait tables** for Sets 16, 17, and 18 (`Data/`) — the API returns unit IDs, not
   names, and the naming scheme changes between sets. Set 18 in particular moved from
   `TFT18_Name` to `DA_18_Name` / `DA_Name18` when Riot migrated to Unreal, so these
   tables are hand-maintained lookups built from Data Dragon / CommunityDragon.
-- **`.Fancy_Output()`** — draws a little box around console output. Purely cosmetic.
-  Absolutely staying.
+
+- **`.Fancy_Output()`** — draws a little box around console output to make it look
+ Fancy. Honestly just thought it looked nicer than the deafult output lol.
 
 ---
 

@@ -1,15 +1,22 @@
 
 Username_Info <- function(Username,
                           Tagline = "NA1",
-                          Region = "America",
+                          Region = "america",
                           api_key = Sys.getenv("RIOT_API_KEY")) {
   
   if (api_key == "") {
     stop("API Key not found.\nSet it with Sys.setenv(RIOT_API_KEY = '...') or add it to the arguments.")
   }
   
+
   # Uses the region_Map table to match a region to the correct URL
-  routing <- .region_map[tolower(Region)]
+  Region  <- tolower(trimws(Region))
+  routing <- unname(.region_map[Region])
+  
+  if (length(routing) != 1 || is.na(routing)) {
+    stop("Unknown region '", Region, "'. Try one of: ",
+         paste(sort(names(.region_map)), collapse = ", "), call. = FALSE)
+  }
   
   #  Adding the region into the url
   region_url <- sprintf("https://%s.api.riotgames.com", routing)

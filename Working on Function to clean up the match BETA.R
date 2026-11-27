@@ -2,7 +2,7 @@
 #---- Cleaning Up the match ----
 
 # Works with on one match at a time for the moment.
-# Current Ideas, definetly want summoner name on the front...
+# Current Ideas, definitely want summoner name on the front...
 # Good for one match but should find a way to scale it to multiple matches? Although
 # That may be hard to view, also its just one players pov at the moment. Nice to see
 # as a one player viewing their own stats, but as everyone in the lobby, would get really messy.

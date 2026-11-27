@@ -19,7 +19,7 @@ library(stringr)
 
 
 
-# New way to save API Key?
+# New way to save API Key
 source("Functions/Save_Api_Key.R")
 #Riot Games Website: https://developer.riotgames.com/
 
@@ -53,11 +53,11 @@ user_data <- Username_Info("MozerellaMoose")
 Summoner_Name <- user_data[["username"]]
 #PUUID <- 'YmWjg91S4JeFirU7yreWmB-5XpjafxBfNqV0AbUxrJj8K9LNEk2VNiuRLKO-STfiA0lh2WOmrzyGVg'
 
-Pull_Match_IDs(n_matches =100)
+Pull_Match_IDs(n_matches =80)
 
 # Testing New Match Function
 
-Test <- Pull_Match_Data(n_matches =75)
+Test <- Pull_Match_Data(n_matches =80)
 
 # In case I want to remove functions and values
 

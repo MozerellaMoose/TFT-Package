@@ -5,20 +5,45 @@
 
 
 
-# Creating a safe limit so Riot API doesn't get angry
-.Safe_Limit <- limit_rate(GET, rate(n = 18, period = 1))
+ 
+
+.Safe_Limit <- function(...) {
+  if (is.null(.tft_cache$limiter)) {
+    .tft_cache$limiter <- ratelimitr::limit_rate(
+      httr::GET,
+      ratelimitr::rate(n = 18, period = 1),  # Riot: 20 per second
+      ratelimitr::rate(n = 95, period = 120) # Riot: 100 per 2 minutes
+    )
+  }
+  .tft_cache$limiter(...)
+}
+
 
 
 # Creating request for data 
-.get_json <- function(url, api_key, label) {
-  resp <- .Safe_Limit(url, add_headers(`X-Riot-Token` = api_key))
-  
-  if (status_code(resp) != 200) {
-    warning(paste(label, "failed, status:", status_code(resp)))
-    return(NULL)
+.get_json <- function(url, api_key, label, tries = 3) {
+  for (i in seq_len(tries)) {
+    resp <- .Safe_Limit(url, add_headers(`X-Riot-Token` = api_key))
+    sc <- status_code(resp)
+    
+    if (sc == 200) return(content(resp, as = "parsed"))
+    
+    if (sc %in% c(401, 403)) {
+      stop("Riot rejected the API key (", sc, "). Dev keys expire every 24 hours. ",
+           "Get a new one at developer.riotgames.com and run Save_Api_Key().",
+           call. = FALSE)
+    }
+    
+    if (sc == 429) {                       # rate limited: wait as long as Riot asks
+      wait <- suppressWarnings(as.numeric(headers(resp)[["retry-after"]]))
+      Sys.sleep(if (length(wait) == 1 && !is.na(wait)) wait + 1 else 5)
+      next
+    }
+    
+    break                                  # 404, 5xx: don't retry
   }
-  
-  content(resp, as = "parsed")
+  warning(label, " failed, status: ", sc, call. = FALSE)
+  NULL
 }
 
 
@@ -63,10 +88,11 @@ print.riot_match_list <- function(x, ...) {
 # This pulls the actual match ID's which look like this: NA1_5645890229
 # In Step 2 we actually pull the match details
 
-Pull_Match_IDs <- function( api_key = NULL,
-                            puuid = NULL,
+Pull_Match_IDs <- function( puuid = NULL,
                             region_route = NULL,
-                            n_matches = NULL) {
+                            n_matches = NULL,
+                            api_key = NULL
+) {
   
 # User can input Data into the function,
 # If they don't the function will look for the puuid in the stored cache
@@ -150,10 +176,10 @@ Pull_Match_IDs <- function( api_key = NULL,
     flatten_chr()
   
   # Trim to n_matches if more returned
-  match_ids <- match_ids[1:min(length(match_ids), n_matches)]
+  match_ids <- head(match_ids, n_matches)
   
   
-  if (length(match_ids) == 0 || (length(match_ids) == 1 && is.na(match_ids[1]))) {
+  if (length(match_ids) == 0) {
     
     .Fancy_Output(c(
       "Warning: No Matches Found",
@@ -191,8 +217,13 @@ Pull_Match_IDs <- function( api_key = NULL,
 .flatten_match <- function(match, match_id) {
   if (is.null(match)) return(NULL)
   
-  players  <- match$info$participants
-  queue_id <- if (is.null(match$info$queue_id)) NA else match$info$queue_id 
+  players <- match$info$participants
+  info    <- match$info
+  
+  # Missing field -> NA instead of an error
+  or_na <- function(x) if (is.null(x)) NA else x
+  
+  queue_id <- or_na(info$queue_id)
   
   game_mode <- case_when(
     length(players) == 1 ~ "Tockers Trials",
@@ -208,10 +239,15 @@ Pull_Match_IDs <- function( api_key = NULL,
   
   tibble(data = players) %>%
     unnest_wider(data) %>%
-    mutate(match_id  = match_id,
-           game_mode = game_mode,
-           queue_id  = queue_id,
-           .before   = 1)
+    mutate(match_id      = match_id,
+           game_mode     = game_mode,
+           queue_id      = queue_id,
+           set_number    = or_na(info$tft_set_number),
+           game_version  = or_na(info$game_version),
+           game_length   = or_na(info$game_length),
+           game_datetime = as.POSIXct(or_na(info$game_datetime) / 1000,
+                                      origin = "1970-01-01"),
+           .before       = 1)
 }
 
 
@@ -230,7 +266,7 @@ Pull_Match_Data <- function( api_key = NULL,
                               region_route = region_route,
                               n_matches    = n_matches)
   
-  if (length(match_ids) == 0 || (length(match_ids) == 1 && is.na(match_ids[1]))) {
+  if (length(match_ids) == 0) {
     return(NULL)
   }
   
