@@ -54,7 +54,7 @@ Single_Match_Data <- Test %>% filter(game_number == 1)
 
 Units_Cleaned_Up_Test6 <- Single_Match_Data %>%
   filter(puuid == .tft_cache$user$puuid) %>%
-  select(puuid, units) %>%
+  select(riotIdGameName, puuid, units, placement) %>%
   unnest_longer(units) %>%
   unnest_wider(units, names_sep = "_") %>%
   mutate(
@@ -75,7 +75,8 @@ Units_Cleaned_Up_Test6 <- Single_Match_Data %>%
   select(-c(units_name)) %>%
   # Join on the raw id, against every set's table at once
   left_join(.Trait_Table_All, by = "units_character_id") %>%
-  relocate(trait_set, puuid, Champion) %>%
+  rename(Game_Placement = placement) %>% 
+  relocate(trait_set, riotIdGameName, Game_Placement, Champion) %>%
   arrange(item3, item2, item1) %>%
   rowwise() %>%
   mutate(
@@ -86,5 +87,14 @@ Units_Cleaned_Up_Test6 <- Single_Match_Data %>%
   ) %>%
   ungroup() %>%
   unnest_wider(all_traits, names_sep = "") %>%
-  select(-c(trait1, trait2, trait3)) %>%
+  select(-c(trait1, trait2, trait3, puuid, units_character_id)) %>%
   rename_with(~ str_replace(., "all_traits", "trait"))
+
+
+
+
+
+
+
+
+

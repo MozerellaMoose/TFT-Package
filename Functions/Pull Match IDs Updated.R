@@ -1,11 +1,7 @@
-
-
 ##--------------- Helper Functions ---------------------------------------------
 
 
-
-
- 
+# Sends a GET request to Riot
 
 .Safe_Limit <- function(...) {
   if (is.null(.tft_cache$limiter)) {

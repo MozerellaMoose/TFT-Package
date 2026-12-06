@@ -1,9 +1,32 @@
+##--------------- Username_Info Function ---------------------------------------
+
+# Designed to get information based off a username so the user can use the
+# information for later queries.
+# Returns a list with:
+
+#   username:   the player's in-game name, the part before the #
+#               Example: "MozerellaMoose"
+
+#   tagline:    the part after the #
+#               Example: "NA1"
+
+#   region:     the region you typed, lowercased and trimmed
+#               Example: "america"
+
+#   puuid:      Riot's permanent ID for the account (78 characters).
+#               Every match endpoint uses this, not the username. The 
+#               Username is included for convenience this is whats actually used.
+#               Example: "YmWjg91S4JeFirU7yreW..."
+
+#   region_url: the Riot server to send requests to, built from region
+#               Example: "https://americas.api.riotgames.com"
+
 
 Username_Info <- function(Username,
                           Tagline = "NA1",
                           Region = "america",
                           api_key = Sys.getenv("RIOT_API_KEY")) {
-  
+  # Checks to see if there is an API Key in the ENV already
   if (api_key == "") {
     stop("API Key not found.\nSet it with Sys.setenv(RIOT_API_KEY = '...') or add it to the arguments.")
   }
